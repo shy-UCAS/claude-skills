@@ -14,6 +14,7 @@ skills/
 ├── git-commit-message/           # Git 提交信息规范
 ├── graphify/                     # 知识图谱构建
 ├── paper-reader/                 # 论文阅读与分析
+├── paper-translator/             # 论文中英对照翻译与深度分析
 ├── save-and-restore-progress/    # 进度保存与恢复
 └── understand-code/              # 代码深度理解
 ```
@@ -25,6 +26,12 @@ skills/
 论文阅读与笔记工具。支持 PDF 直接阅读和 Zotero 集成，自动生成结构化笔记，存入 Obsidian 知识库。专长于 CV/DL 领域论文。
 
 触发词：`读论文`、`帮我读这篇`、`分析文献`
+
+### 🌐 paper-translator
+
+学术论文中英对照翻译与深度分析工具。按章节进行段落级双语翻译，附带公式拆解、关键洞察分析和术语速查。翻译开头部分时附带 Abstract 分析，翻译结论部分时回顾全文逻辑链。
+
+触发词：`翻译分析这篇论文`、`翻译第X节`、`中英对照翻译`、`对照翻译`
 
 ### 🧠 graphify
 
