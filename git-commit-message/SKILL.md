@@ -70,12 +70,30 @@ when_to_use: 当用户要求创建 git commit、提交代码、或讨论 commit 
 
 ## 行为规范
 
-- **禁止自动提交**：只生成 commit message 并展示给用户审阅，绝对不要执行 `git commit`、`git add` 或任何 git 写操作
-- 将生成的 commit message 以 Markdown 代码块形式输出，方便用户复制
-- 用户确认或修改后，由用户自行执行提交
-- **列出涉及文件**：在 commit message 代码块之后，以"涉及文件"小节列出本次提交涉及的所有文件路径（相对于仓库根目录），方便用户确认 `git add` 的范围
+### 两阶段工作流
+
+**阶段一：生成审核**
+
+- 分析工作区变更，按"分批策略"聚类，逐批生成 commit message
+- 将生成的 commit message 以 Markdown 代码块形式输出，**展示给用户审阅**
+- **列出涉及文件**：在 commit message 代码块之后，以"涉及文件"小节列出本次提交涉及的所有文件路径（相对于仓库根目录），方便用户确认范围
 - **暂存提示**：在每个批次末尾给出可直接复制的 `git add` 命令，仅列出该批次涉及的文件
 - **自动分批**：当工作区有多个变更文件时，先按"分批策略"聚类，再逐批输出；如果只有一个逻辑变更则省略批次编号
+- **阶段一结束后暂停**，等待用户明确确认后再进入阶段二
+
+**阶段二：执行提交与推送**
+
+- 用户确认（回复"确认"/"提交"/"ok"等肯定词）后，**自动执行** `git add` + `git commit` + `git push`
+- 按批次顺序依次执行，每个批次独立提交
+- 全部批次提交完成后，执行 `git push origin <当前分支>` 一次性推送
+- 如果用户修改了某个批次的 commit message，以修改后的内容为准
+- 如果用户跳过了某个批次，则不提交该批次
+
+### 确认词
+
+以下任一回复视为用户确认，可进入阶段二：
+- "确认"、"提交"、"ok"、"好的"、"继续"、"执行"、"push"、"go"、"y"、"yes"
+- 用户对 commit message 的修改意见（视为确认其他批次）
 
 ## 分批策略
 
@@ -95,19 +113,28 @@ when_to_use: 当用户要求创建 git commit、提交代码、或讨论 commit 
 3. 对每组生成独立的 commit message
 4. 按逻辑依赖顺序排列批次（被依赖的在前）
 
-### 输出格式
+### 输出格式（阶段一）
 
 每个批次用 `---` 分隔，包含：
 - 批次编号与总批次数（如 `**批次 1/3**`）
 - commit message 代码块
 - 涉及文件列表
-- 该批次可单独执行的 `git add` + `git commit` 命令提示
+- 该批次可单独执行的 `git add` 命令提示
+
+所有批次输出完毕后，**追加确认提示**：
+
+```
+---
+📋 共 N 个批次待提交。回复「确认」开始执行提交并推送，
+或指出需要修改的批次编号及内容。
+```
 
 ## 禁止事项
 
 - 禁止添加 `Co-Authored-By` trailer
 - 禁止使用 `#` 作为 subject 前缀（`#` 只用于 Markdown 标题语法）
-- 禁止执行 `git commit`、`git add`、`git push` 等任何 git 写操作
+- **禁止未经用户确认就执行提交**：必须先在阶段一展示 commit message 并获得用户明确确认后，才能进入阶段二执行 git 写操作
+- 禁止在用户确认前执行 `git commit`、`git add`、`git push` 等任何 git 写操作
 
 ## 示例
 
@@ -150,7 +177,29 @@ when_to_use: 当用户要求创建 git commit、提交代码、或讨论 commit 
 # chore: 更新 .gitignore 忽略临时日志文件
 ```
 
-### 完整输出示例（多批次 + 涉及文件）
+### 单批次输出示例
+
+当所有文件属于同一逻辑变更时，省略批次编号，直接输出：
+
+````
+```markdown
+# feat(gcjp): 新增 group_sync 多任务组同步约束
+```
+
+**涉及文件：**
+- `gcjp/constraints.py`
+- `tests/test_group_sync.py`
+
+> 暂存提示：`git add gcjp/constraints.py tests/test_group_sync.py`
+
+---
+📋 共 1 个批次待提交。回复「确认」开始执行提交并推送，
+或指出需要修改的批次编号及内容。
+````
+
+### 两阶段完整输出示例
+
+**阶段一：生成审核**
 
 假设工作区有 6 个文件变更，分析后分为 2 个批次：
 
@@ -185,20 +234,23 @@ when_to_use: 当用户要求创建 git commit、提交代码、或讨论 commit 
 - `experiments/phase1_common.py`
 
 > 暂存提示：`git add experiments/phase1_common.py`
+
+---
+📋 共 2 个批次待提交。回复「确认」开始执行提交并推送，
+或指出需要修改的批次编号及内容。
 ````
 
-### 单批次输出示例
+用户回复「确认」后，**阶段二：执行**：
 
-当所有文件属于同一逻辑变更时，省略批次编号，直接输出：
+```bash
+# 批次 1
+git add prompts/instruction_normalization_prompt.md experiments/baselines/exp_01f_instruction_normalization.json docs/phase1_baseline_report.md
+git commit -m "feat(prompts): ..."
 
-````
-```markdown
-# feat(gcjp): 新增 group_sync 多任务组同步约束
+# 批次 2
+git add experiments/phase1_common.py
+git commit -m "refactor(experiments): ..."
+
+# 推送
+git push origin main
 ```
-
-**涉及文件：**
-- `gcjp/constraints.py`
-- `tests/test_group_sync.py`
-
-> 暂存提示：`git add gcjp/constraints.py tests/test_group_sync.py`
-````
