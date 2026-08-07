@@ -72,7 +72,7 @@ python "<skill>/assets/read_pdf.py" "paper.pdf" 1 10
 python "<skill>/assets/read_pdf.py" "paper.pdf" 11 20
 ```
 
-将 `<skill>` 替换为 `C:\Users\shy\.claude\skills\pdf-enhance`。
+将 `<skill>` 替换为 `%USERPROFILE%\.claude\skills\pdf-enhance`（Windows）或 `~/.claude/skills/pdf-enhance`（Linux/Mac）。
 
 ### Conda 环境适配
 

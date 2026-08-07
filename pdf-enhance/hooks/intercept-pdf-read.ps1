@@ -18,8 +18,8 @@ if ($filePath -notmatch '\.pdf$') {
     exit 0
 }
 
-# Locate the reader script
-$scriptPath = Join-Path $env:USERPROFILE ".claude\skills\pdf-reader-fallback\assets\read_pdf.py"
+# Locate the reader script (use pdf-enhance's own assets)
+$scriptPath = Join-Path $env:USERPROFILE ".claude\skills\pdf-enhance\assets\read_pdf.py"
 if (-not (Test-Path $scriptPath)) {
     # Script missing — let Read tool try anyway
     exit 0
@@ -27,9 +27,27 @@ if (-not (Test-Path $scriptPath)) {
 
 # Determine Python invocation: conda env or bare python
 $pythonCmd = "python"
+$condaEnvFile = $null
+
+# Priority: current working directory > skills repo > global study env
 if (Test-Path ".conda-env") {
-    $envName = (Get-Content ".conda-env" -Raw).Trim()
+    $condaEnvFile = ".conda-env"
+} elseif (Test-Path "$env:USERPROFILE\.claude\skills\.conda-env") {
+    $condaEnvFile = "$env:USERPROFILE\.claude\skills\.conda-env"
+}
+
+if ($condaEnvFile) {
+    $envName = (Get-Content $condaEnvFile -Raw).Trim()
     $pythonCmd = "conda run -n $envName --no-capture-output python"
+} else {
+    # Check if bare python has pymupdf, fallback to study env if not
+    $hasFitz = -not (python -c "import fitz" 2>&1 | Select-String -Pattern "ModuleNotFoundError|ImportError")
+    if (-not $hasFitz) {
+        $hasStudyEnv = conda env list 2>$null | Select-String -Pattern "^study\s"
+        if ($hasStudyEnv) {
+            $pythonCmd = "conda run -n study --no-capture-output python"
+        }
+    }
 }
 
 Write-Host ""

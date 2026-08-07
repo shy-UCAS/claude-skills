@@ -355,7 +355,9 @@ $$
 
 对每个 Section，逐一执行：
 
-1. **读取该 Section 的完整 PDF 页**（使用 pdf-reader MCP，指定 pages 参数）
+1. **读取该 Section 的完整 PDF 页**：
+   - **首选**: 使用 `mcp__pdf-reader__read_pdf` MCP 工具，指定 pages 参数
+   - **降级**: MCP 不可用时，使用 `python "$HOME/.claude/skills/pdf-enhance/assets/read_pdf.py" "<pdf_path>" <start_page> <end_page>` 或 `conda run -n study --no-capture-output python "$HOME/.claude/skills/pdf-enhance/assets/read_pdf.py" "<pdf_path>" <start_page> <end_page>`
 2. **提取以下结构**（保持原始编号）：
    - **Theorem**: 完整陈述 + 证明关键技巧（不需要全部代数推导，但要指出证明思路）
    - **Lemma**: 完整陈述 + 证明思路

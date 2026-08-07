@@ -351,6 +351,16 @@ Step 5（深度分析与自测）输出交付给用户后，**必须执行清理
 - `include_full_text: true` 获取纯文本
 - `pages: "X-Y"` 精确指定页码范围（字符串格式，非数组）
 
+**降级方案**：若 MCP 不可用，使用 pymupdf 脚本：
+
+```bash
+# 基础用法
+python "$HOME/.claude/skills/pdf-enhance/assets/read_pdf.py" "<pdf_path>" <start_page> <end_page>
+
+# 或在 conda 环境中
+conda run -n study --no-capture-output python "$HOME/.claude/skills/pdf-enhance/assets/read_pdf.py" "<pdf_path>" <start_page> <end_page>
+```
+
 ### Step 3：应用分节规则
 
 根据目标章节和翻译模式选择对应规则：
