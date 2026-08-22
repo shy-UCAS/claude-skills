@@ -17,7 +17,6 @@
 | `9-无人机` | UAV、飞行控制 | PX4 |
 | `10-数据集` | 数据集、benchmark | ImageNet, YCB, BridgeV2, FFHQ |
 | `11-深度学习基础` | 通用 DL 技术、架构组件、训练技巧 | GMM, EMA, MoE, GAT, Transformer, Teacher Forcing |
-| `11-教材符号与基础理论` | 教材章节的**基础数学符号**、算子、标准记号。仅在笔记有 `[[概念]]` 链接指向无归属的数学符号时使用 | $\mathbb{E}$, $\nabla_\theta$, $\pi(a\|s)$, $\delta_t$ |
 | `12-物理仿真` | 物理模型、生物力学仿真 | OpenSim, SCONE, FEM |
 | `13-机器人硬件` | 传感器、执行器、机器人平台 | Tendon Drive, Tactile Sensor |
 | `14-安全与鲁棒性` | 对抗攻击、安全约束 | CBF, Adversarial |
