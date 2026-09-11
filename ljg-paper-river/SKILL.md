@@ -70,7 +70,7 @@ version: "1.0.0"
 ### 1. 获取目标论文
 
 - arxiv URL → WebFetch
-- PDF → Read（注意 pages 参数限制）
+- PDF → 先复用同一版本已获取的原文，缺失时按 [统一读取规则](../pdf-enhance/references/reading.md) 用 PyMuPDF 按需获取引言、相关工作及验证引用所需页面；通用技能不可用时使用现有 PDF 工具。不要因递归访问同一论文而重复提取全文。
 - 论文名称 → WebSearch 找到全文
 
 确保拿到：标题、作者、摘要、引言（尤其是 related work / introduction 中对前人工作的批判）。

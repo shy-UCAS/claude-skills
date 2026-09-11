@@ -13,9 +13,9 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Optional, Dict, List
 
-_SHARED_DIR = Path(__file__).resolve().parents[2] / "_shared"
-if str(_SHARED_DIR) not in sys.path:
-    sys.path.insert(0, str(_SHARED_DIR))
+_CONFIG_DIR = Path(__file__).resolve().parents[1]
+if str(_CONFIG_DIR) not in sys.path:
+    sys.path.insert(0, str(_CONFIG_DIR))
 
 from user_config import paper_notes_dir, zotero_db_path
 

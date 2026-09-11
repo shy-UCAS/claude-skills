@@ -6,7 +6,7 @@
 
 ```
 skills/
-├── _shared/                      # 跨 skill 共享配置（如 vault 路径、Zotero 设置）
+├── paper-reader/user_config.py   # 项目配置检测和加载工具（配置文件随论文项目保存）
 ├── activate-conda-env/           # Conda 环境激活
 ├── document-changes/             # 变更文档自动生成
 ├── explain-callflow/             # 调用链分析
@@ -77,20 +77,15 @@ skills/
 
 ### 🐍 activate-conda-env
 
-自动检测并激活本机 Conda 虚拟环境，确保 Claude 运行 Python 代码时使用正确的环境和依赖。
+为调用方工程选择 Conda 环境，保存到该项目的 `.conda-env`，并维护项目 AGENTS.md/CLAUDE.md 规则；不读取技能仓库配置作为全局默认。
 
-触发词：自动触发（运行 Python 前）
+触发：为当前项目配置或切换 Conda 环境；后续 Python 调用遵循项目已保存的选择。
 
-## 共享配置
+## 论文项目配置
 
-`_shared/user-config.json` 存放跨 skill 的全局设置：
+`paper-reader` 在论文项目的 `.paper-reader/user-config.json` 保存设置，不依赖全局 `_shared`。在项目中运行 `python <skill>/user_config.py discover`：优先复用有效配置和唯一已有笔记目录，缺失或有歧义时让用户选择，再运行 `init --notes-dir <目录>` 保存。
 
-- **vault_path** — Obsidian 知识库根目录
-- **paper_notes_folder** / **concepts_folder** — 笔记与概念的子目录名
-- **zotero_enabled** — Zotero 集成开关
-- **git_commit_enabled** / **git_push_enabled** — 自动提交 / 推送开关
-
-如需本地覆盖，在同目录下创建 `user-config.local.json` 即可（该文件已加入 `.gitignore`）。
+默认 `vault_path` 为 `.`、`paper_notes_folder` 为 `PaperNotes`，使用相对路径随项目迁移。Zotero、Obsidian、概念库、索引刷新和自动 Git 操作默认关闭；普通 Markdown 笔记不需要安装这些软件。不要在 skills 仓库创建用户的论文项目配置。
 
 ## 安装
 
@@ -100,4 +95,4 @@ skills/
 git clone <repo-url> ~/.claude/skills/
 ```
 
-首次使用前，编辑 `_shared/user-config.json` 将 `vault_path` 等路径改为本机实际路径。
+首次在论文项目使用时检测并选择笔记目录，配置写入该项目的 `.paper-reader/user-config.json`；复制项目到新电脑时一并携带此文件。

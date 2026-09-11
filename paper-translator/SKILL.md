@@ -345,21 +345,9 @@ Step 5（深度分析与自测）输出交付给用户后，**必须执行清理
 
 ### Step 2：读取 PDF 内容
 
-使用 `pdf-reader` MCP 工具的 `read_pdf` 方法，按需读取对应页面：
+遵循 [统一读取规则](../pdf-enhance/references/reading.md)：先复用同一版本论文的完整目标章节原文；缺失时默认用 PyMuPDF 读取对应页面。覆盖章节边界，确保文本没有截断或跳段，不能用摘要替代原文。
 
-- `auto: false` 避免大段截断
-- `include_full_text: true` 获取纯文本
-- `pages: "X-Y"` 精确指定页码范围（字符串格式，非数组）
-
-**降级方案**：若 MCP 不可用，使用 pymupdf 脚本：
-
-```bash
-# 基础用法
-python "$HOME/.claude/skills/pdf-enhance/assets/read_pdf.py" "<pdf_path>" <start_page> <end_page>
-
-# 或在 conda 环境中
-conda run -n study --no-capture-output python "$HOME/.claude/skills/pdf-enhance/assets/read_pdf.py" "<pdf_path>" <start_page> <end_page>
-```
+仅在具体页面提取失败或质量不足时使用当前可用的替代解析器、PDF MCP 或 OCR；不强制绑定 MCP。通用技能不可用时可直接使用现有 PDF 工具。提取成功后复用结果完成翻译与分析，不重复提取全文。
 
 ### Step 3：应用分节规则
 

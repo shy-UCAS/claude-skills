@@ -2,13 +2,15 @@
 name: paper-reader
 description: |
   Use when user asks to "read paper", "analyze paper", "summarize paper",
-  "读论文", "分析文献", "帮我看一下这篇paper", "论文笔记", or provides a PDF file
-  that appears to be an academic paper. Specialized for CV/DL papers.
+  "读论文", "分析文献", "帮我看一下这篇paper", "论文笔记", when the task is ordinary paper reading or analysis.
+  Specialized for CV/DL papers.
 
   Also supports Zotero integration: "读一下这篇论文 ...", "快速看一下这篇论文 ...",
   "批判性分析这篇论文 ...", "读一下 Zotero 里的 XXX", "批量读一下 Zotero 里 VLA 分类下的论文"
 
-  **重要触发词**: "读一下 XXX"、"读一下这篇"、"帮我读" → 必须调用此 skill
+  Trigger on paper reading requests. For explicit bilingual translation, citation lineage,
+  or DeepPaperNote output, use the corresponding specialized skill instead.
+  A PDF attachment alone does not trigger this skill unless paper analysis is requested.
 context: fork
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch
 ---
@@ -17,44 +19,43 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch
 
 # 学术论文阅读助手 (Paper Reader)
 
-专注 CV/DL 领域，支持 Zotero 集成和 Obsidian 笔记保存。
+专注 CV/DL 领域，使用项目级配置保存普通 Markdown 笔记；Zotero、Obsidian 为默认关闭的可选集成。
 
-## Step 0: 读取共享配置
+## Step 0: 定位论文项目与项目配置
 
-先读取 `../_shared/user-config.json`，如果 `../_shared/user-config.local.json` 存在，再用它覆盖默认值。
+配置保存在论文项目的 `.paper-reader/user-config.json`，不读取全局 skills 仓库的 `_shared`。使用当前技能自带的 `user_config.py`；它只用 Python 标准库。
 
-显式生成并在后续统一使用这些变量：
+1. 用户明确给出论文项目目录时优先使用；否则从当前任务工作目录向上查找最近的 `.paper-reader/user-config.json`，遇到 Git 项目边界停止。不要把技能安装目录作为论文项目。若当前任务不在论文项目中，用用户给定的论文目录定位，不能确定时询问。
+2. 运行 `python "<skill>/user_config.py" discover --project "<project>"`。这个命令只检测，不创建文件。已有配置且目录有效时直接沿用；只检测项目内旧 `user-config.json` 的 `vault_path`、已有 PaperNotes/notes/论文笔记等目录，不扫描全盘或恢复旧全局配置。
+3. 只有一个明确已有目录时直接沿用。多个候选时给出推荐并让用户选择；没有候选时推荐 `<project>/PaperNotes`，也允许用户指定其他目录。已有配置的路径失效时同样让用户选择，不自动创建旧电脑的绝对路径。用户已指定目录即视为选择，不重复确认。
+4. 首次选择后执行 `python "<skill>/user_config.py" init --project "<project>" --notes-dir "<chosen-directory>"`，将配置写入项目。命令拒绝覆盖现有配置；修改现有目录时只更新相关字段并运行 `show` 验证。不要只在当前会话记住选择。
+5. 后续运行 `python "<skill>/user_config.py" show --project "<project>"`。辅助脚本必须从该项目运行，或设置 `PAPER_READER_PROJECT` 指向项目，不能切换到技能目录导致配置定位丢失。
 
-- `VAULT_PATH`
-- `NOTES_PATH`
-- `CONCEPTS_PATH`
-- `ZOTERO_DB`
-- `ZOTERO_STORAGE`
-- `AUTO_REFRESH_INDEXES`
-- `GIT_COMMIT_ENABLED`
-- `GIT_PUSH_ENABLED`
+`vault_path` 是兼容字段，表示普通论文项目输出根目录，不要求安装 Obsidian。默认 `vault_path: "."`，`paper_notes_folder: "PaperNotes"`；路径相对项目解析，迁移电脑时复制整个项目即可。外部目录只能由用户明确选择，使用绝对路径时提醒该路径需要在新电脑重新选择。
 
-其中：
+从项目配置计算 `VAULT_PATH`、`NOTES_PATH`、`CONCEPTS_PATH`。默认关闭 `zotero_enabled`、`obsidian_enabled`、`concepts_enabled`、`auto_refresh_indexes`、`git_commit_enabled`、`git_push_enabled`。关闭 Zotero 时不探测、不查询、不执行分类或批量 Zotero 脚本；本地 PDF、标题、DOI/arXiv 获取与论文分析继续正常执行。
 
-- `NOTES_PATH = {VAULT_PATH}/{paper_notes_folder}`
-- `CONCEPTS_PATH = {NOTES_PATH}/{concepts_folder}`
-- `GIT_PUSH_ENABLED` 只有在 `GIT_COMMIT_ENABLED=true` 时才可能为真
+当前项目配置优先于下文模板中的集成示例：`obsidian_enabled=false` 时输出普通 Markdown，将 `[[概念|名称]]` 写为普通名称或实际 Markdown 链接，图片用 `![说明](相对路径)`；`concepts_enabled=false` 时跳过概念库创建及相关自检，不降低论文分析和公式解释要求。内联公式遵循用户要求使用 `\(...\)`。
 
-后续统一使用上面的变量。
+配置随项目保存，可跟随项目版本管理；不要自动提交配置或笔记。发现需要确认输出目录时可继续阅读分析原文，依赖目录的保存操作等待用户选择。
 
 ## 1. 接收论文
 
 | 输入方式 | 示例 | 处理方法 |
 |----------|------|----------|
-| PDF 路径 | `/path/to/paper.pdf` | 直接 Read |
+| PDF 路径 | `/path/to/paper.pdf` | 先复用原文，缺失时按下方统一读取规则获取 |
 | arXiv 链接 | `https://arxiv.org/abs/xxxx` | WebFetch |
 | Zotero 分类 | "VLA 分类的论文" | 查询数据库 → 列出 → 用户选择 |
 | Zotero 搜索 | "Zotero 里的 π0.5" | 搜索标题 → 找到 PDF |
 | 无 PDF | Zotero 条目无附件 | 从网上获取（见下方） |
 
+### PDF 原文获取
+
+遵循 [统一读取规则](../pdf-enhance/references/reading.md)：先复用同一版本且覆盖充分的原文；缺失时默认用 PyMuPDF 按需读取。通用技能不可用时可直接使用现有 PDF 工具。读取成功后继续本技能分析，不启动额外的全文提取流程。
+
 ### 无 PDF 时的获取流程
 
-1. `python3 assets/zotero_helper.py info {item_id}` 获取论文信息
+1. 从用户给出的标题、DOI 或 arXiv 链接获取论文信息；仅在项目启用 Zotero 且输入为 Zotero 条目时运行 `assets/zotero_helper.py info {item_id}`
 2. 按优先级获取：arXiv HTML > arXiv PDF > DOI > WebSearch 标题
 3. 判断 arXiv ID：从 URL / Zotero extra 字段 / 标题搜索
 4. 推荐直接 WebFetch `https://arxiv.org/html/{arxiv_id}`，无需下载
@@ -109,11 +110,11 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch
 
 ### 图片可靠性保障（生成后自动执行）
 
-笔记保存后，运行图片可达性检查脚本，自动将不可访问的外链图片下载到本地：
+笔记保存后检查图片。以下可选脚本存在且确有需要时才使用；脚本缺失时直接验证本次图片，不要求安装另一个 skill：
 ```bash
 python3 ../daily-papers/download_note_images.py "{笔记完整路径}"
 ```
-- 可达的外链保持不动，不可达的自动下载到 `assets/` 并替换为 Obsidian wikilink
+- 默认本地图片使用普通 Markdown 链接；仅启用 Obsidian 时才允许 wikilink。若可选脚本输出 wikilink，在普通 Markdown 模式下转换为有效相对链接。
 - 如有本地化操作，frontmatter `image_source` 自动更新为 `mixed`
 
 ### 公式格式
@@ -121,7 +122,7 @@ python3 ../daily-papers/download_note_images.py "{笔记完整路径}"
 每个公式必须包含：名称（`[[概念|名称]]`）、LaTeX `$$` 块（前后留空行）、含义、符号列表。
 `$$` 块前后**必须有空行**否则 Obsidian 不渲染。超长公式用 `aligned` 拆分。
 
-## 4. Obsidian 保存
+## 4. 项目目录保存（普通 Markdown 为默认）
 
 ### 文件命名
 
@@ -131,7 +132,7 @@ python3 ../daily-papers/download_note_images.py "{笔记完整路径}"
 
 ### 保存路径
 
-按 Zotero 分类层级：`{NOTES_PATH}/{zotero_collection_path}/{方法名}.md`
+默认保存到 `{NOTES_PATH}/{方法名}.md`，沿用用户指定的项目内分类目录。仅启用 Zotero 且获得真实分类时才使用 `{zotero_collection_path}`；不要为了保存而查询 Zotero。
 
 ### YAML frontmatter
 
@@ -143,7 +144,7 @@ authors: [Author1, Author2]
 year: 2025
 venue: arXiv
 tags: [tag1, tag2]  # 小写连字符，3-8 个
-zotero_collection: 3-Robotics/1-VLX/VLA
+# 仅在启用 Zotero 且存在真实分类时写入 zotero_collection
 image_source: online
 created: YYYY-MM-DD
 ---
@@ -151,23 +152,11 @@ created: YYYY-MM-DD
 
 Tags 判断：看 Related Work 小标题 + Abstract 关键词。第一个 tag 是最核心主题。
 
-### 保存后自动执行
+### 保存后可选操作
 
-1. 只有在 `AUTO_REFRESH_INDEXES=true` 时才刷新目录页：
-   ```bash
-   python3 ../_shared/generate_concept_mocs.py
-   python3 ../_shared/generate_paper_mocs.py
-   ```
-2. 只有在 `GIT_COMMIT_ENABLED=true` 时才做 git：
-   - 先确认 `VAULT_PATH/.git` 存在
-   - `git add {新增文件} {paper_notes_folder}/` 后必须真的有 staged changes
-   - 满足条件后再执行：
-   ```bash
-   cd {VAULT_PATH} && git add {新增文件} {paper_notes_folder}/ && git commit -m "add paper note: {方法名}"
-   ```
-   - 只有在 `GIT_PUSH_ENABLED=true` 且仓库已配置远端时才 push
+默认只保存本次笔记与必要图片。仅当项目启用索引刷新或 Git 功能时处理对应操作；索引脚本须在当前环境确实存在，否则说明不可用，不引用已删除的全局 `_shared` 脚本。Git 只暂存本次创建/修改的明确文件，推送还要求 `git_push_enabled=true` 且有用户授权。
 
-## 5. 概念库维护（每篇论文必做）
+## 5. 概念库维护（仅 concepts_enabled=true 时执行）
 
 概念库位置：`{CONCEPTS_PATH}`
 
@@ -189,18 +178,17 @@ Tags 判断：看 Related Work 小标题 + Abstract 关键词。第一个 tag �
 - [ ] 所有 Figure 都在笔记中（数量与论文一致）？
 - [ ] 所有公式都在笔记中（变量一致、无冲突）？
 - [ ] 所有 Table 完整保留（所有行列）？
-- [ ] 正文中技术术语有 `[[概念]]` 内联链接？
-- [ ] 概念库已更新（缺失的概念已创建）？
+- [ ] 仅启用 Obsidian 时检查概念双链；默认检查普通 Markdown 链接有效性。
+- [ ] 仅启用概念库时检查概念笔记是否已更新。
 - [ ] 图片可用（外链可加载 / 本地 >10KB）？
 
 ## 7. 交互式功能
 
-完成解析后询问：深入解释？对比其他论文？保存到 Obsidian？
-保存后自动创建缺失概念笔记，报告新增概念数量。
+按用户要求交付解析或保存到已确定的项目目录；不反复询问 Obsidian。仅启用概念库时报告新增概念数量。
 
 ## 8. 批量处理
 
-支持 Zotero 分类批量处理（默认递归子分类）。流程：递归获取论文 → 去重 → 跳过已有笔记 → 依次处理 → 汇总。
+仅项目启用 Zotero 且用户要求按 Zotero 分类批量处理时，执行该流程（默认递归子分类）。普通本地文件批量分析直接使用用户给定的文件列表。流程：递归获取论文 → 去重 → 跳过已有笔记 → 依次处理 → 汇总。
 
 ## 参考文件（按需查阅）
 

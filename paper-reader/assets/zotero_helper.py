@@ -11,9 +11,9 @@ import argparse
 import sys
 from pathlib import Path
 
-_SHARED_DIR = Path(__file__).resolve().parents[2] / "_shared"
-if str(_SHARED_DIR) not in sys.path:
-    sys.path.insert(0, str(_SHARED_DIR))
+_CONFIG_DIR = Path(__file__).resolve().parents[1]
+if str(_CONFIG_DIR) not in sys.path:
+    sys.path.insert(0, str(_CONFIG_DIR))
 
 from user_config import zotero_db_path, zotero_storage_dir, temp_file_path
 
