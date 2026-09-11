@@ -19,35 +19,29 @@ if ($filePath -notmatch '\.pdf$') {
 }
 
 # Locate the reader script (use pdf-enhance's own assets)
-$scriptPath = Join-Path $env:USERPROFILE ".claude\skills\pdf-enhance\assets\read_pdf.py"
+$scriptPath = Join-Path $PSScriptRoot "..\assets\read_pdf.py"
 if (-not (Test-Path $scriptPath)) {
     # Script missing — let Read tool try anyway
     exit 0
 }
 
-# Determine Python invocation: conda env or bare python
+# Use only the calling project's environment, never a skills-global fallback.
 $pythonCmd = "python"
-$condaEnvFile = $null
-
-# Priority: current working directory > skills repo > global study env
-if (Test-Path ".conda-env") {
-    $condaEnvFile = ".conda-env"
-} elseif (Test-Path "$env:USERPROFILE\.claude\skills\.conda-env") {
-    $condaEnvFile = "$env:USERPROFILE\.claude\skills\.conda-env"
-}
-
-if ($condaEnvFile) {
-    $envName = (Get-Content $condaEnvFile -Raw).Trim()
-    $pythonCmd = "conda run -n $envName --no-capture-output python"
-} else {
-    # Check if bare python has pymupdf, fallback to study env if not
-    $hasFitz = -not (python -c "import fitz" 2>&1 | Select-String -Pattern "ModuleNotFoundError|ImportError")
-    if (-not $hasFitz) {
-        $hasStudyEnv = conda env list 2>$null | Select-String -Pattern "^study\s"
-        if ($hasStudyEnv) {
-            $pythonCmd = "conda run -n study --no-capture-output python"
+$taskCwd = if ($in.cwd) { [string]$in.cwd } else { (Get-Location).Path }
+$taskDirectory = Get-Item -LiteralPath $taskCwd -ErrorAction SilentlyContinue
+while ($null -ne $taskDirectory -and $taskDirectory.PSIsContainer) {
+    $taskConfig = Join-Path $taskDirectory.FullName ".conda-env"
+    if (Test-Path -LiteralPath $taskConfig -PathType Leaf) {
+        $envName = (Get-Content -LiteralPath $taskConfig -Raw -Encoding UTF8).Trim()
+        if ($envName -notmatch '^[A-Za-z0-9_][A-Za-z0-9_.-]*$') {
+            Write-Error "Invalid project .conda-env; select a valid project environment first."
+            exit 1
         }
+        $pythonCmd = "conda run -n $envName --no-capture-output python"
+        break
     }
+    if (Test-Path -LiteralPath (Join-Path $taskDirectory.FullName '.git')) { break }
+    $taskDirectory = $taskDirectory.Parent
 }
 
 Write-Host ""
