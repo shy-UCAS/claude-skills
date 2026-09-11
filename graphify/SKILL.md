@@ -1,6 +1,6 @@
 ---
 name: graphify-windows
-description: "Use for any question about a codebase, its architecture, file relationships, or project content — especially when graphify-out/ exists, where the question should be treated as a graphify query first. Turns any input (code, docs, papers, images, videos) into a persistent knowledge graph with god nodes, community detection, and query/path/explain tools."
+description: "Build or query a persistent knowledge graph when the user explicitly invokes Graphify, or when a codebase request genuinely requires architecture analysis, a complex multi-hop call or data-flow trace, or cross-module impact analysis. Do not use for ordinary code reading, simple file or field lookup, localized debugging, small edits, or routine repository questions."
 ---
 
 # /graphify
@@ -48,7 +48,7 @@ Drop any folder of code, docs, papers, images, or video into graphify and get a 
 
 If the user invoked `/graphify --help` or `/graphify -h` (with no other arguments), print the contents of the `## Usage` section above verbatim and stop. Do not run any commands, do not detect files, do not default the path to `.`. Just print the Usage block and return.
 
-**Fast path — existing graph:** Before doing anything else, check whether `graphify-out/graph.json` exists. The expected location is `graphify-out/graph.json` relative to the **current working directory** (i.e. the project root where you are running commands). If it exists AND the user's request is a natural-language question about the codebase (e.g. "How does X work?", "What calls Y?", "Trace the data flow through Z") and NOT an explicit rebuild command (`--update`, `--cluster-only`, or a bare path/URL that implies fresh extraction): **skip Steps 1–5 entirely and jump straight to `## For /graphify query`.** Run `graphify query "<question>"` immediately. Do not run detect. Do not check corpus size. Do not ask the user to narrow. The graph is already built — use it.
+**Fast path — existing graph:** Before doing anything else, check whether `graphify-out/graph.json` exists. The expected location is `graphify-out/graph.json` relative to the **current working directory** (i.e. the project root where you are running commands). Use the existing graph only when the user explicitly invokes Graphify/query, or when the request genuinely requires architecture analysis, a complex multi-hop call or data-flow trace, or cross-module impact analysis, and the request is not an explicit rebuild command (`--update`, `--cluster-only`, or a bare path/URL that implies fresh extraction). In those cases, **skip Steps 1–5 entirely and jump straight to `## For /graphify query`.** Run `graphify query "<question>"` immediately. Do not enter this fast path merely because `graphify-out/graph.json` exists; ordinary code reading, simple file or field lookup, localized debugging, small edits, and routine repository questions should use direct source inspection instead.
 
 If no path was given, use `.` (current directory). Do not ask the user for a path.
 
