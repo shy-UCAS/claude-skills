@@ -98,6 +98,7 @@ Non-negotiable rules:
 - mechanism depth: method, framework, and system papers should include `### 机制流程` under `方法主线`, normally as a 3 to 4 step numbered flow with input, operation, and output destination
 - placeholder-first figures: plan major figure/table placeholders first; replace one only when identity match and visual usability are both strong; otherwise keep the placeholder
 - final quality gates: lint is a floor; after lint passes, first run `final_quality_review` for analytical depth, then run `final_readability_review` for language polish, and rerun lint if either review edits the note
+- scratch hygiene: intermediates and downloaded PDFs live under the system temp dir (`run_pipeline.py` prints `workdir=...`), never in the user's project; keep the workdir only while the run needs it, and once the note is written remove it with `scripts/run_pipeline.py --cleanup "<workdir>"`. Stale run directories are also reclaimed automatically after `DEEPPAPERNOTE_RETAIN_DAYS` (default 7) on the next run
 
 Reference usage policy:
 - do not load every reference file by default

@@ -9,6 +9,7 @@ import json
 import os
 import re
 import ssl
+import tempfile
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -2400,11 +2401,20 @@ def enrich_metadata(record: dict[str, Any]) -> dict[str, Any]:
     return apply_identity_confidence(merged)
 
 
+def scratch_dir(name: str = "DeepPaperNote") -> str:
+    """技能自身的临时目录：落在系统临时目录下，不写进用户项目。
+
+    返回绝对路径，同一台机器上多次运行指向同一位置；下载的 PDF 与抽取的
+    图片按论文标题覆盖，不会按运行次数堆积。
+    """
+    return str(Path(tempfile.gettempdir()) / name)
+
+
 def runtime_config() -> dict[str, Any]:
     return {
         "obsidian_vault": env_config_value("DEEPPAPERNOTE_OBSIDIAN_VAULT"),
         "papers_dir": env_config_value("DEEPPAPERNOTE_PAPERS_DIR", default="Research/Papers"),
-        "output_dir": env_config_value("DEEPPAPERNOTE_OUTPUT_DIR", default="tmp/DeepPaperNote"),
+        "output_dir": env_config_value("DEEPPAPERNOTE_OUTPUT_DIR", default=scratch_dir()),
         "workspace_output_dir": env_config_value(
             "DEEPPAPERNOTE_WORKSPACE_OUTPUT_DIR",
             default="DeepPaperNote_output",

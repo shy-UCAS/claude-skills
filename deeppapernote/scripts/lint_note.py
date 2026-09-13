@@ -198,6 +198,8 @@ RUNTIME_ARTIFACT_REFERENCE_PATTERNS = [
     ),
     re.compile(r"\b[A-Za-z0-9][A-Za-z0-9._-]*_(?:bundle|lint)\.json\b", flags=re.IGNORECASE),
     re.compile(r"(?:/private)?/tmp/[^\s)\]>\"']*"),
+    # Windows 临时目录下的运行路径（run_pipeline 的 workdir 默认落在这里）
+    re.compile(r"[A-Za-z]:\\[^\s)\]>\"']*\\Temp\\[^\s)\]>\"']*", flags=re.IGNORECASE),
     re.compile(r"(?<![A-Za-z0-9:])/?artifacts/[^\s)\]>\"']*"),
     re.compile(r"\b(?:source_manifest|note_plan|raw_sections)\b", flags=re.IGNORECASE),
 ]

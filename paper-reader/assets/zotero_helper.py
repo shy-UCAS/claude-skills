@@ -21,13 +21,14 @@ from user_config import zotero_db_path, zotero_storage_dir, temp_file_path
 ZOTERO_DB = zotero_db_path()
 STORAGE_DIR = zotero_storage_dir()
 ZOTERO_DIR = ZOTERO_DB.parent
-TEMP_DB = temp_file_path("zotero_readonly.sqlite")
 
 
 def copy_db():
     """复制数据库以避免锁定"""
-    shutil.copy(ZOTERO_DB, TEMP_DB)
-    return sqlite3.connect(TEMP_DB)
+    # 惰性创建：仅 import 本模块不应产生临时目录和 Zotero 库副本
+    temp_db = temp_file_path("zotero_readonly.sqlite")
+    shutil.copy(ZOTERO_DB, temp_db)
+    return sqlite3.connect(temp_db)
 
 
 def get_all_child_collections(conn, collection_id: int) -> list[int]:

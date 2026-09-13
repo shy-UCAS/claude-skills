@@ -26,6 +26,7 @@ import shutil
 import time
 import argparse
 import logging
+from logging.handlers import RotatingFileHandler
 import re
 from pathlib import Path
 from datetime import datetime, timedelta
@@ -56,13 +57,14 @@ WAIT_MULTIPLIER = 2        # 等待时间倍数
 BETWEEN_PAPERS_WAIT = 5    # 论文之间的等待时间（秒）
 QUOTA_WAIT_TIME = 1800     # 命中配额上限时的默认等待时间（30分钟）
 
-# 设置日志
+# 设置日志（限大小轮转：守护进程可能长期运行，原 FileHandler 会无限增长）
 os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s [%(levelname)s] %(message)s',
     handlers=[
-        logging.FileHandler(LOG_FILE),
+        RotatingFileHandler(LOG_FILE, maxBytes=5 * 1024 * 1024,
+                            backupCount=3, encoding='utf-8'),
         logging.StreamHandler()
     ]
 )

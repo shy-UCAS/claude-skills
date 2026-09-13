@@ -1,8 +1,10 @@
 """Project-local paper-reader configuration; importing this module has no side effects."""
 from pathlib import Path
 import argparse
+import atexit
 import json
 import os
+import shutil
 import sys
 import tempfile
 
@@ -156,11 +158,34 @@ def zotero_storage_dir():
     return zotero_path('zotero_storage_path')
 
 
+_TEMP_DIR = None
+
+
+def _remove_temp_dir():
+    global _TEMP_DIR
+    if _TEMP_DIR is not None:
+        shutil.rmtree(_TEMP_DIR, ignore_errors=True)
+        _TEMP_DIR = None
+
+
+def temp_dir():
+    """本进程共用的临时目录，进程退出时自动删除。
+
+    此前每次调用都新建一个 mkdtemp 目录且无人回收，跑一次就在系统临时目录里
+    永久留下一份（其中还包含拷进来的完整 Zotero 库副本）。改为每进程只建一次
+    并注册 atexit 清理；仍然按进程隔离，不会与并发运行互相覆盖。
+    """
+    global _TEMP_DIR
+    if _TEMP_DIR is None or not _TEMP_DIR.is_dir():
+        _TEMP_DIR = Path(tempfile.mkdtemp(prefix='paper-reader-'))
+        atexit.register(_remove_temp_dir)
+    return _TEMP_DIR
+
+
 def temp_file_path(name):
     if Path(name).name != name:
         raise ConfigError('Expected a temporary filename, not a path')
-    # Separate concurrent script runs without adding machine paths to project JSON.
-    return Path(tempfile.mkdtemp(prefix='paper-reader-')) / name
+    return temp_dir() / name
 
 
 def main():
