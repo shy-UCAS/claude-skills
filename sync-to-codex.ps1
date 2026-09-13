@@ -54,7 +54,11 @@ $skipDirs = @('.git', '.claude')
 function Get-SkillHash {
     param([Parameter(Mandatory)][string]$Path)
     $files = Get-ChildItem -LiteralPath $Path -Recurse -File -Force |
-        Where-Object { $_.FullName -notmatch '\\\.git\\' -and $_.Name -ne '.git' }
+        Where-Object {
+            $_.Name -ne '.git' -and
+            $_.FullName -notmatch '\\\.git\\' -and
+            $_.FullName -notmatch '\\__pycache__\\'
+        }
     $lines = @($files | ForEach-Object {
         $rel = $_.FullName.Substring($Path.Length).TrimStart('\')
         '{0}|{1}' -f $rel, (Get-FileHash -LiteralPath $_.FullName -Algorithm MD5).Hash
@@ -74,6 +78,15 @@ function Test-GitPath {
     return ($rel -eq '.git') -or $rel.StartsWith('.git\')
 }
 
+# 不往 Codex 复制的内容：.git，以及 Python 字节码缓存 __pycache__（任意层级）。
+# 只在"复制"阶段排除；"清理"阶段仍会处理它们，从而把目标侧已有的字节码删掉。
+function Test-IgnoredPath {
+    param([string]$Base, [string]$FullName)
+    if (Test-GitPath -Base $Base -FullName $FullName) { return $true }
+    $rel = $FullName.Substring($Base.Length).TrimStart('\')
+    return (($rel -split '\\') -contains '__pycache__')
+}
+
 function Invoke-Mirror {
     param([string]$From, [string]$To)
 
@@ -91,7 +104,7 @@ function Invoke-Mirror {
 
     # 1) 无条件全量覆盖，保证内容与 Claude 侧逐字节一致
     foreach ($f in (Get-ChildItem -LiteralPath $From -Recurse -File -Force)) {
-        if (Test-GitPath -Base $From -FullName $f.FullName) { continue }
+        if (Test-IgnoredPath -Base $From -FullName $f.FullName) { continue }
         $rel    = $f.FullName.Substring($From.Length).TrimStart('\')
         $target = Join-Path $To $rel
         $parent = Split-Path -Parent $target
@@ -121,6 +134,25 @@ function Invoke-Mirror {
     }
 }
 
+# 目标侧的 Python 字节码缓存要清掉。内容指纹忽略 __pycache__，所以一个
+# 内容"已一致"的 skill 不会走镜像流程，得单独扫一遍，否则残留会一直留着。
+# 返回清除的目录数。
+function Remove-BytecodeCache {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return 0 }
+    $dirs = @(Get-ChildItem -LiteralPath $Path -Recurse -Directory -Force -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -eq '__pycache__' })
+    if ($dirs.Count -eq 0) { return 0 }
+    if ($DryRun) {
+        Write-Host ("    (dry-run) 将清除 {0} 个 __pycache__" -f $dirs.Count) -ForegroundColor DarkGray
+        return $dirs.Count
+    }
+    foreach ($d in $dirs) {
+        try { [System.IO.Directory]::Delete($d.FullName, $true) } catch { }
+    }
+    return $dirs.Count
+}
+
 $skills = Get-ChildItem -LiteralPath $Source -Directory -Force |
     Where-Object { $_.Name -notin $skipDirs } |
     Sort-Object Name
@@ -144,9 +176,13 @@ $results = foreach ($skill in $skills) {
 
     if ($status -ne 'OK') { Invoke-Mirror $skill.FullName $target }
 
+    $stripped = Remove-BytecodeCache $target
+    if ($status -eq 'OK' -and $stripped -gt 0) { $status = 'CLEAN' }
+
     $color = switch ($status) {
         'NEW'    { 'Green' }
         'UPDATE' { 'Cyan' }
+        'CLEAN'  { 'Yellow' }
         default  { 'DarkGray' }
     }
     Write-Host ("  [{0,-6}] {1}" -f $status, $skill.Name) -ForegroundColor $color
@@ -161,13 +197,14 @@ $codexOnly = Get-ChildItem -LiteralPath $Destination -Directory -Force |
 Write-Host ''
 $new    = @($results | Where-Object Status -eq 'NEW').Count
 $update = @($results | Where-Object Status -eq 'UPDATE').Count
+$clean  = @($results | Where-Object Status -eq 'CLEAN').Count
 $ok     = @($results | Where-Object Status -eq 'OK').Count
-Write-Host ("合计: 新增 {0} / 更新 {1} / 已一致 {2}" -f $new, $update, $ok)
+Write-Host ("合计: 新增 {0} / 更新 {1} / 清理字节码 {2} / 已一致 {3}" -f $new, $update, $clean, $ok)
 if ($codexOnly) {
     Write-Host ("Codex 独有（本次未触碰）: {0}" -f ($codexOnly -join ', ')) -ForegroundColor DarkGray
 }
 
-if (-not $DryRun -and ($new + $update) -gt 0) {
+if (-not $DryRun -and ($new + $update + $clean) -gt 0) {
     Write-Host ''
     Write-Host '复验一致性...' -ForegroundColor DarkGray
     $bad = @($skills | Where-Object {
