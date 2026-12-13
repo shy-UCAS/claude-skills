@@ -1,0 +1,19 @@
+{
+  "targets": {
+    "agents": "~/.agents/skills",
+    "codex": "~/.codex/skills"
+  },
+  "default_targets": ["agents"],
+  "routes": {
+    "apifox-*": ["codex"]
+  },
+  "external": [
+    {
+      "name": "ppt-master",
+      "repo": "https://github.com/hugohe3/ppt-master.git",
+      "dir": "~/external-skills/ppt-master",
+      "subpath": "skills/ppt-master",
+      "targets": ["claude", "agents"]
+    }
+  ]
+}

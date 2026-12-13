@@ -1,23 +1,52 @@
 # Claude Code Skills
 
-个人 Claude Code 常用 skills 集合，通过 Git 在多台设备间同步，挂载到 `~/.claude/skills/` 目录下使用。
+个人 Claude Code 常用 skills 集合，通过 Git 在多台设备间同步，挂载到 `~/.claude/skills/` 目录下使用，并单向分发给 Codex 与 Antigravity。
 
 ## 目录结构
 
 ```
 skills/
-├── paper-reader/user_config.py   # 项目配置检测和加载工具（配置文件随论文项目保存）
+├── tools/sync-skills.ps1         # 单向分发到 Codex / Antigravity（见「多工具同步」）
+├── tools/lint_skills.py          # SKILL.md 跨工具规范检查（同步前自动运行）
+├── sync.json                     # 分发规则：目标目录、路由、外部大仓
+├── overrides/                    # 外部技能的本地补丁（同步时注入为 LOCAL_OVERRIDES.md）
+├── .githooks/                    # commit / pull 后自动同步
+├── paper-reader/                 # 论文阅读与分析（user_config.py 管理项目配置）
+├── paper-translator/             # 论文中英对照翻译与深度分析
+├── ljg-paper-river/              # 论文溯源与问题演化
+├── deeppapernote/                # 单篇论文深度笔记
+├── pdf-enhance/                  # PDF 读取与处理（论文技能共用）
+├── mineru/  officecli/           # 第三方 CLI 说明书（文档解析 / Office 文件）
+├── guizang-ppt-skill/            # 网页 PPT（git submodule）
 ├── activate-conda-env/           # Conda 环境激活
 ├── document-changes/             # 变更文档自动生成
 ├── explain-callflow/             # 调用链分析
 ├── find-skills/                  # 技能发现与安装
+├── five-step/                    # RL 组件五步引导实现
 ├── git-commit-message/           # Git 提交信息规范
 ├── graphify/                     # 知识图谱构建
-├── paper-reader/                 # 论文阅读与分析
-├── paper-translator/             # 论文中英对照翻译与深度分析
 ├── save-and-restore-progress/    # 进度保存与恢复
 └── understand-code/              # 代码深度理解
 ```
+
+以下目录只在本机、不入库：`apifox-*/`（仅本机使用）、`ppt-master/`（外部大仓镜像）。
+
+## 多工具同步
+
+只在本仓库编辑技能，不要直接修改 `~/.agents/skills` 或 `~/.codex/skills` 里的副本。
+
+| 目录 | 谁读取 | 放什么 |
+| :--- | :--- | :--- |
+| `~/.claude/skills` | Claude Code | 唯一编辑源（本仓库） |
+| `~/.agents/skills` | Codex + Antigravity | 默认分发目标 |
+| `~/.codex/skills` | 仅 Codex | 只给 Codex 的技能（`apifox-*`）与 Codex 自带的 `.system` |
+
+Codex 同时扫描后两个目录，所以同一技能只放其中一处，否则会重复加载。
+
+- **日常**：改完技能直接 `git commit`，`post-commit` hook 自动运行 `tools/sync-skills.ps1`；`git pull` 后同样自动同步。手动运行：`.\tools\sync-skills.ps1`（加 `-DryRun` 只看不写）。
+- **路由**：默认发往 `default_targets`；在 `sync.json` 的 `routes` 里按通配名指定例外。技能 Markdown 里 `../<其他技能>/` 的引用视为依赖，脚本会检查两者是否发往同一目标。
+- **外部大仓**（`external`）：上游独立克隆在 `~/external-skills/<name>`，只镜像其 skill 子目录；HEAD 和补丁都没变时秒级跳过。升级：在上游目录 `git pull` 后运行同步脚本。本地补丁写在 `overrides/<name>.md`，不要改上游仓库。
+- **安全**：脚本只管理自己登记过的目录（记录在各目标的 `.sync-state.json`）。副本被改过会报 `DRIFT` 并跳过，`-Force` 才覆盖；目标已有未登记的同名目录报 `CONFLICT`，`-Adopt` 才接管。删除一律移入回收站，Junction 和含 `.git` 的目录不碰。
 
 ## Skills 列表
 
@@ -89,10 +118,14 @@ skills/
 
 ## 安装
 
-在目标设备上克隆此仓库到 `~/.claude/skills/`：
+在目标设备上克隆此仓库到 `~/.claude/skills/`（含 submodule），再运行一次同步：
 
-```bash
-git clone <repo-url> ~/.claude/skills/
+```powershell
+git clone --recurse-submodules git@github.com:shy-UCAS/claude-skills.git ~/.claude/skills
+~/.claude/skills/tools/sync-skills.ps1 -DryRun   # 先看会做什么
+~/.claude/skills/tools/sync-skills.ps1           # 分发到 Codex / Antigravity、克隆外部大仓、启用 git hooks
 ```
+
+目标目录里若已有旧副本，脚本会报 `CONFLICT` / `STALE`，核对后加 `-Adopt` 接管或清理。
 
 首次在论文项目使用时检测并选择笔记目录，配置写入该项目的 `.paper-reader/user-config.json`；复制项目到新电脑时一并携带此文件。
