@@ -1,3 +1,8 @@
+---
+name: five-step
+description: "用“五步循环法”交互式引导用户亲手实现强化学习组件（网络、Buffer、Loss、训练循环）：设计决策 → 形状测试 → 第一版实现 → 提取规则 → 重做验证，每步提问-检查-反馈，只审查代码不代写。当用户显式调用 /five-step，或说“引导我实现 PolicyNetwork/RolloutBuffer/DQN Loss”“带我一步步写这个 RL 组件”时使用；直接要求写好代码或解释现有代码时不要触发。"
+---
+
 # Five-Step Implementation Guide
 
 ## 技能描述

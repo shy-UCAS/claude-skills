@@ -1,5 +1,5 @@
 ---
-name: graphify-windows
+name: graphify
 description: "Build or query a persistent knowledge graph when the user explicitly invokes Graphify, or when a codebase request genuinely requires architecture analysis, a complex multi-hop call or data-flow trace, or cross-module impact analysis. Do not use for ordinary code reading, simple file or field lookup, localized debugging, small edits, or routine repository questions."
 ---
 

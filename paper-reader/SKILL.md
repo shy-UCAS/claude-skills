@@ -110,11 +110,8 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch
 
 ### 图片可靠性保障（生成后自动执行）
 
-笔记保存后检查图片。以下可选脚本存在且确有需要时才使用；脚本缺失时直接验证本次图片，不要求安装另一个 skill：
-```bash
-python3 ../daily-papers/download_note_images.py "{笔记完整路径}"
-```
-- 默认本地图片使用普通 Markdown 链接；仅启用 Obsidian 时才允许 wikilink。若可选脚本输出 wikilink，在普通 Markdown 模式下转换为有效相对链接。
+笔记保存后直接验证本次写入的图片（外链可达性、本地文件存在且 >10KB），不可达的外链按 `references/image-troubleshooting.md` 的“选择性本地化”处理；不依赖也不要求安装其他 skill 的脚本。
+- 默认本地图片使用普通 Markdown 链接；仅启用 Obsidian 时才允许 wikilink。
 - 如有本地化操作，frontmatter `image_source` 自动更新为 `mixed`
 
 ### 公式格式
