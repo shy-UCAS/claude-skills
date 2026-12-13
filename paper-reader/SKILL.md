@@ -51,7 +51,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch
 
 ### PDF 原文获取
 
-遵循 [统一读取规则](../pdf-enhance/references/reading.md)：先复用同一版本且覆盖充分的原文；缺失时默认用 PyMuPDF 按需读取。通用技能不可用时可直接使用现有 PDF 工具。读取成功后继续本技能分析，不启动额外的全文提取流程。
+遵循 [统一读取规则](../pdf-enhance/references/reading.md)：先复用同一版本且覆盖充分的原文（如项目内 `ParsedPapers/` 等高精度全文 Markdown 缓存）；缺失时论文 PDF 默认使用 MinerU 本地解析（`standard`/`advanced` 按项目规范全文落盘并按需读取），MinerU 不可用或失败时再按规则回退到 PyMuPDF。通用技能不可用时可直接使用现有 PDF 工具。读取成功后继续本技能分析，不启动额外的全文提取流程。
 
 ### 无 PDF 时的获取流程
 
