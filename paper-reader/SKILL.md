@@ -35,7 +35,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch
 
 从项目配置计算 `VAULT_PATH`、`NOTES_PATH`、`CONCEPTS_PATH`。默认关闭 `zotero_enabled`、`obsidian_enabled`、`concepts_enabled`、`auto_refresh_indexes`、`git_commit_enabled`、`git_push_enabled`。关闭 Zotero 时不探测、不查询、不执行分类或批量 Zotero 脚本；本地 PDF、标题、DOI/arXiv 获取与论文分析继续正常执行。
 
-当前项目配置优先于下文模板中的集成示例：`obsidian_enabled=false` 时输出普通 Markdown，将 `[[概念|名称]]` 写为普通名称或实际 Markdown 链接，图片用 `![说明](相对路径)`；`concepts_enabled=false` 时跳过概念库创建及相关自检，不降低论文分析和公式解释要求。内联公式遵循用户要求使用 `\(...\)`。
+当前项目配置优先于下文模板中的集成示例：`obsidian_enabled=false` 时输出普通 Markdown，将 `[[概念|名称]]` 写为普通名称或实际 Markdown 链接，图片用 `![说明](相对路径)`；`concepts_enabled=false` 时跳过概念库创建及相关自检，不降低论文分析和公式解释要求。行内公式用 `$...$`，独立公式用 `$$...$$`；不要用 `\(...\)` 或 `\[...\]`（Claude 桌面 App、Obsidian 等不渲染）。Claude 桌面 App 会先按 Markdown 解析下划线，同一行（段落、列表项、表格行）里行内公式的 `_` 合计超过 1 个时，可能被当成斜体导致公式显示为原文。因此：同一行的行内公式合计最多 1 个 `_`；更多下标的公式改为顶格独立的 `$$...$$` 块（不缩进进列表），或用 Unicode 写简单符号（如 ω₁、Aₛ）。表格单元格不能放块公式，只用 Unicode 或无下标公式。
 
 配置随项目保存，可跟随项目版本管理；不要自动提交配置或笔记。发现需要确认输出目录时可继续阅读分析原文，依赖目录的保存操作等待用户选择。
 
