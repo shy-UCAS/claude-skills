@@ -47,8 +47,11 @@ if (-not (Test-Path -LiteralPath $Destination)) { throw "目标目录不存在: 
 $Source      = (Resolve-Path -LiteralPath $Source).Path
 $Destination = (Resolve-Path -LiteralPath $Destination).Path
 
-# 技能仓库根目录下不是 skill 的目录（.claude 是仓库自身的配置目录）
-$skipDirs = @('.git', '.claude')
+# 不参与同步的目录：
+#   .git / .claude —— 仓库自身，不是 skill
+#   ppt-master     —— 外部大仓的本地镜像（已 gitignore）。Codex 侧同名目录是完整上游仓库，
+#                     镜像过去会把仓库根下 skill 子目录以外的文件全部清掉，绝不能同步
+$skipDirs = @('.git', '.claude', 'ppt-master')
 
 # 计算一个 skill 目录的内容指纹，忽略 .git（submodule 指针 / 版本库）
 function Get-SkillHash {

@@ -1,3 +1,9 @@
 .conda-env
 __pycache__/
 *.pyc
+
+# 仅本机保留、不通过 Git 同步的技能
+apifox-*/
+
+# 外部大仓的本地镜像（上游仓库：~/.codex/skills/ppt-master，子路径 skills/ppt-master）
+ppt-master/
