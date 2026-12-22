@@ -82,6 +82,12 @@ def parser() -> argparse.ArgumentParser:
         help="Local Zotero lookup policy used by the resolve stage.",
     )
     p.add_argument(
+        "--text-source",
+        choices=("auto", "pdf"),
+        default="auto",
+        help="auto reuses a complete ParsedPapers/ Markdown archive; pdf always reads the PDF.",
+    )
+    p.add_argument(
         "--cleanup",
         metavar="DIR",
         help="Remove a run directory created by this script and exit.",
@@ -190,6 +196,8 @@ def main() -> None:
             str(raw_sections_jsonl),
             "--full-text-output",
             str(full_text_md),
+            "--text-source",
+            args.text_source,
         ]
     )
     run_step(

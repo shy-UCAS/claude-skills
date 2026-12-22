@@ -470,6 +470,7 @@ def bundle(
             "paper_id": source_manifest.get("paper_id", ""),
             "title": source_manifest.get("title", ""),
             "source_kind": source_manifest.get("source_kind", ""),
+            "text_source": source_manifest.get("text_source", {}) or {},
             "raw_sections_path": source_manifest.get("raw_sections_path", ""),
             "full_text_md_path": source_manifest.get("full_text_md_path", ""),
             "pdf": source_manifest.get("pdf", {}) or {},

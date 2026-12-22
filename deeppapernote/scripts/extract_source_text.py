@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,7 @@ from common import (
     require_accepted_fetch_artifact,
     stop_section_reason,
 )
+from parsed_markdown import load_parsed_pages
 
 MATH_SIGNAL_RE = re.compile(
     r"(?:\\(?:frac|sum|log|exp|argmax|argmin|mathbb|mathbf)|[$=]|[<>]=?|[∑∏≤≥≈∈]|O\([^)]+\))"
@@ -51,6 +53,13 @@ def parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Optional page limit. Omit for all pages.",
+    )
+    p.add_argument(
+        "--text-source",
+        choices=("auto", "pdf"),
+        default="auto",
+        help="auto reuses a complete ParsedPapers/ Markdown archive when present; "
+             "pdf always extracts text from the PDF.",
     )
     return p
 
@@ -133,6 +142,24 @@ def extract_page_texts(pdf_path: Path, max_pages: int | None) -> list[dict[str, 
         ]
     finally:
         doc.close()
+
+
+def load_page_texts(
+    pdf_path: Path,
+    max_pages: int | None,
+    text_source: str,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    if text_source == "auto" and fitz is not None:
+        with fitz.open(pdf_path) as doc:
+            total_pages = len(doc)
+        pages, info = load_parsed_pages(pdf_path, total_pages)
+        for reason in info["rejected"]:
+            print(f"[source_text] 精解文本不可用，已跳过: {reason}", file=sys.stderr)
+        if pages is not None:
+            return pages[:max_pages], info
+    else:
+        info = {"kind": "pdf_text", "path": str(pdf_path), "rejected": []}
+    return extract_page_texts(pdf_path, max_pages), info
 
 
 def extract_raw_sections(page_texts: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -280,6 +307,7 @@ def build_manifest(
     raw_sections_output: str,
     full_text_output: str,
     max_pages: int | None,
+    text_source: dict[str, Any],
 ) -> dict[str, Any]:
     coverage = pdf_coverage_summary(pdf_path, max_pages=max_pages)
     total_pages = coverage.get("total_pages")
@@ -302,7 +330,8 @@ def build_manifest(
         "schema_version": 1,
         "paper_id": record.get("paper_id") or paper_id_for_record(record),
         "title": record.get("title", ""),
-        "source_kind": "pdf_text",
+        "source_kind": text_source["kind"],
+        "text_source": text_source,
         "raw_sections_path": (
             str(Path(raw_sections_output).expanduser().resolve()) if raw_sections_output else ""
         ),
@@ -362,7 +391,8 @@ def main() -> None:
             )
         )
 
-    page_texts = extract_page_texts(pdf_path, args.max_pages)
+    page_texts, text_source = load_page_texts(pdf_path, args.max_pages, args.text_source)
+    print(f"[source_text] {text_source['kind']}: {text_source['path']}", file=sys.stderr)
     sections = extract_raw_sections(page_texts)
     if raw_sections_output:
         write_jsonl(sections, raw_sections_output)
@@ -377,6 +407,7 @@ def main() -> None:
         raw_sections_output=raw_sections_output,
         full_text_output=args.full_text_output,
         max_pages=args.max_pages,
+        text_source=text_source,
     )
     emit(manifest, args.output)
 

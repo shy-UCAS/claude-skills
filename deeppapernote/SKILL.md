@@ -117,6 +117,13 @@ Prefer the strongest available source in this order:
 4. arXiv or open-access PDF sources
 5. Semantic Scholar or OpenAlex for metadata backfill
 
+Archived full-text parse first (`ParsedPapers/`):
+- When the project keeps high-quality full-text Markdown under `ParsedPapers/`, that text replaces raw PDF text extraction. `scripts/extract_source_text.py` does this automatically: it looks for the mirrored `ParsedPapers/<relative path>.md`, then for an archive whose `source_pdf` is byte-identical to the acquired PDF. Run the pipeline from inside the project so a PDF fetched to a temp directory can still be matched.
+- An archive is used only if its frontmatter has `tier: standard` or `advanced` and `pages: all`, it has no `<!-- Next:` marker, and its page markers cover every PDF page. Otherwise the script reports why and falls back to PDF text.
+- After the run, check `source_kind` in `*_source_manifest.json`: `parsed_markdown` means the archive was used, `pdf_text` means it was not.
+- If the project's own instructions (such as `CLAUDE.md`) require archiving papers and no valid archive exists for a PDF in the project, archive it with the project's documented command first, then run the pipeline. If that parse fails, continue with `pdf_text` and say so.
+- Figures, page images, and coverage metadata still come from the PDF. If a formula or table in the archive looks wrong, inspect that PDF page; use `--text-source pdf` to bypass the archive entirely.
+
 Before web resolution, use the bundled `scripts/resolve_paper.py` Zotero Local API path to check the desktop library. Its default `--zotero-mode auto` prefers a unique local match and falls back to the existing providers when Zotero is unavailable or has no match. An explicit Zotero key has no safe web fallback and must be verified locally. Use `off` to make no Local API request, or `required` when the reference must resolve through Zotero. A trusted JSON artifact or explicit local PDF remains authoritative and bypasses this lookup. A compatible session-scoped Zotero/MCP integration may still provide a trusted input artifact when available, but it is not required for the built-in path.
 
 Local-library-first rule:
@@ -189,6 +196,7 @@ Use these bundled scripts rather than rebuilding the workflow from scratch:
 - `scripts/collect_metadata.py`
 - `scripts/fetch_pdf.py`
 - `scripts/extract_source_text.py`
+- `scripts/parsed_markdown.py`
 - `scripts/extract_evidence.py`
 - `scripts/extract_pdf_assets.py`
 - `scripts/plan_figures.py`
