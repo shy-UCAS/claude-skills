@@ -82,7 +82,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch
 2. **内联概念链接**: 正文中首次出现的技术术语必须用 `[[概念]]` 链接，不仅仅是结尾
 3. **严禁 ASCII 流程图**: 用结构化 Markdown 列表 + `$数学符号$` 描述架构
 4. **公式完整性**: 每个公式必须有名称（`[[概念|名称]]`）、LaTeX 公式、含义、符号说明
-5. **图片外链优先**: arXiv HTML / 项目主页 / GitHub，找不到再本地下载
+5. **图片来源**: 项目缓存裁图（`.assets/`）优先；没有缓存时外链优先（arXiv HTML / 项目主页 / GitHub），找不到再本地下载
 
 > 公式/图片/表格的详细质量规范见 `references/quality-standards.md`
 
@@ -90,6 +90,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch
 
 **目标**: 确保笔记中包含论文的**所有 Figure**，先统计论文 Figure 总数再逐一获取。
 
+0. **来源 0 — 项目缓存裁图**（有则首选）：全文缓存旁有 `<论文名>.assets/` 时，按[统一读取规则](../pdf-enhance/references/reading.md)读 `index.md`，把需要的图表复制到笔记资源目录，用本地链接嵌入。缓存已覆盖全部 Figure 就跳过下面的联网步骤，只为缺失或缺边的图走来源 A/B/C。缓存裁图以实际查看为准，不套 10KB 阈值；`image_source` 记为 `local`（混用外链时记 `mixed`）。
 1. WebSearch `"{论文标题} arxiv"` 获取 arXiv ID
 2. **来源 A — arXiv HTML**（首选）：
    - WebFetch `https://arxiv.org/html/{arxiv_id}` 提取所有 `<figure>` 的标题与 img src URL

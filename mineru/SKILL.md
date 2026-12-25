@@ -581,6 +581,15 @@ Rules:
 - Multi-page image export is not the default reading workflow.
 - If no `--output` is provided, MinerU prints the generated asset path.
 
+## Saving Figures With Archived Papers
+
+Markdown output only holds `![Image block](doc:...)` / `![Chart block](...)` placeholders, not the pictures.
+
+- If the project has its own `scripts/parse_paper.py` and `scripts/extract_figures.py`, parse papers through `parse_paper.py` (see the project's CLAUDE.md/AGENTS.md). It archives the Markdown and also writes `<paper>.assets/`: one image per Figure/Table plus `index.md`. On an already archived paper it only adds the missing assets.
+- To look at a figure of an archived paper, read `<paper>.assets/index.md` first and open the listed image before going back to the PDF.
+- Do not rely on PyMuPDF `page.get_images()` to collect paper figures: most charts and diagrams are vector drawings, so it misses them. Crop by layout position instead.
+- In projects without these scripts, do not create image folders unless the user asks; for a single figure use `mineru read "<block locator>" --format image --output <file>`.
+
 ## Search And Find
 
 Use `find` for filenames and local paths:

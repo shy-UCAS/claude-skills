@@ -1,8 +1,9 @@
 # PDF 读取与结果复用
 
-这些规则只负责获取原文，不改变论文技能的分析、翻译、图片检查或输出要求。
+这些规则只负责获取原文和复用已缓存的图表，不改变论文技能的分析、翻译、图片检查或输出要求。
 
 1. **先复用**：检查当前任务已有的原文、按页文本、章节文件或专用证据产物。确认它们对应同一文件/版本、覆盖所需页或章节且未被截断。摘要不能代替章节原文。覆盖充分则直接使用，不因换了技能而再提取一次全文。
+   - **图表缓存**：全文缓存旁若有同名目录 `<论文名>.assets/`（`X.md` 对应 `X.assets/`），需要看图或在笔记中放图时先读其中的 `index.md`，按图号或正文占位标记 `page:N/block:M` 直接打开裁好的图表，不必重新解析、联网找图或用 `pdfimages` 提取（矢量图常提不出来）。仍须实际查看图片，不能只凭图注。没有该目录、图在 `index.md` 的“有图注但没裁出图”清单里、或裁图缺边时，再从原 PDF 渲染对应页。要写进笔记的图复制到笔记自己的资源目录，不直接链接缓存目录。裁图带图注，分辨率 150 dpi。
 2. **优先现有专用流程**：DeepPaperNote 等技能拥有正文和证据流水线时，沿用该流程及其格式契约，不先调用通用阅读器。不同用途的图片提取、表格检查和页面核对可按需进行。
 3. **缺失才读取**：先定位所需页面再读取；任务需要全文时覆盖全文并按输出长度分批。所有路径相对本技能目录解析。
    - **论文 PDF**（paper-reader、paper-translator、ljg-paper-river 等论文技能）：默认使用 MinerU 本地解析，公式、表格和多栏顺序更可靠。调用方式 `conda run -n mineru --no-capture-output mineru parse "<pdf>" --pages <范围> --json`（PowerShell 下也可直接用 `mineru`；Git Bash 看不到 `mineru.bat`，不能凭 `command -v` 判定未安装）。默认只解析前 10 页，全文需 `--pages all` 或按 `next_request`/`--after` 续读；后续按页读取用 `mineru read <locator>`，不重复 parse。报 `server_not_running` 或本地服务未运行时，须在同一命令会话内先运行 `mineru server start`，并解析 `mineru server status --json` 轮询至精确字段 `parse_server.local.healthy == true`（且目标 tier 位于 `parse_server.local.supported_tiers`；冷启动加载本地模型约需 20–30 秒，禁止用字符串粗匹配以免误判恒为 `true` 的 `parse_server.remote.healthy`）后再执行 `mineru parse`。不使用 `--remote`，不改 MinerU 配置。
