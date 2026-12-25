@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    把 ~/.claude/skills（唯一编辑源）单向分发到 Codex / Antigravity，并镜像外部大仓。
+    镜像外部大仓到本仓库；也支持向 sync.json 的 targets 单向分发（现由 CC Switch 负责，targets 为空）。
 
 .DESCRIPTION
     分发规则见仓库根目录 sync.json：
@@ -157,7 +157,7 @@ function Read-State([string]$Dir) {
 function Save-State([string]$Dir, [hashtable]$Skills) {
     $ordered = [ordered]@{}
     foreach ($k in ($Skills.Keys | Sort-Object)) { $ordered[$k] = $Skills[$k] }
-    $json = [ordered]@{ note = '由 ~/.claude/skills/tools/sync-skills.ps1 维护，勿手改'; skills = $ordered } |
+    $json = [ordered]@{ note = '由 tools/sync-skills.ps1 维护，勿手改'; skills = $ordered } |
         ConvertTo-Json -Depth 5
     [IO.File]::WriteAllText((Join-Path $Dir $StateFile), $json, $Utf8)
 }

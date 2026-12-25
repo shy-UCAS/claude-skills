@@ -1,5 +1,5 @@
 #!/bin/sh
-# 提交后自动把技能分发到 Codex / Antigravity。失败只提示，不影响 git 操作本身。
+# 提交后自动镜像外部大仓（见 sync.json）。失败只提示，不影响 git 操作本身。
 root="$(git rev-parse --show-toplevel)"
 if command -v pwsh >/dev/null 2>&1; then ps=pwsh; else ps=powershell.exe; fi
 "$ps" -NoProfile -File "$root/tools/sync-skills.ps1" -Quiet ||

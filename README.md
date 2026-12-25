@@ -1,6 +1,6 @@
 # Claude Code Skills
 
-个人 Claude Code 常用 skills 集合，通过 Git 在多台设备间同步，挂载到 `~/.claude/skills/` 目录下使用，并单向分发给 Codex 与 Antigravity。
+个人 Claude Code 常用 skills 集合，通过 Git 在多台设备间同步。仓库放在 `~/.cc-switch/skills/`，由 CC Switch 按开关链接到 Claude Code、Codex 等工具。
 
 ## 目录结构
 
@@ -33,20 +33,19 @@ skills/
 
 ## 多工具同步
 
-只在本仓库编辑技能，不要直接修改 `~/.agents/skills` 或 `~/.codex/skills` 里的副本。
+Git 管内容，CC Switch 管开关，正本只有一份。
 
-| 目录 | 谁读取 | 放什么 |
-| :--- | :--- | :--- |
-| `~/.claude/skills` | Claude Code | 唯一编辑源（本仓库） |
-| `~/.agents/skills` | Codex + Antigravity | 默认分发目标 |
-| `~/.codex/skills` | 仅 Codex | 只给 Codex 的技能（`apifox-*`）与 Codex 自带的 `.system` |
+| 目录 | 作用 |
+| :--- | :--- |
+| `~/.cc-switch/skills` | 唯一正本，也是本 Git 仓库 |
+| `~/.claude/skills`、`~/.codex/skills` | CC Switch 建的链接，指向正本；从这里改等于改仓库 |
+| `~/.agents/skills` | 保持为空：Codex 也会读它，放副本会重复加载 |
 
-Codex 同时扫描后两个目录，所以同一技能只放其中一处，否则会重复加载。
-
-- **日常**：改完技能直接 `git commit`，`post-commit` hook 自动运行 `tools/sync-skills.ps1`；`git pull` 后同样自动同步。手动运行：`.\tools\sync-skills.ps1`（加 `-DryRun` 只看不写）。
-- **路由**：默认发往 `default_targets`；在 `sync.json` 的 `routes` 里按通配名指定例外。技能 Markdown 里 `../<其他技能>/` 的引用视为依赖，脚本会检查两者是否发往同一目标。
-- **外部大仓**（`external`）：上游独立克隆在 `~/external-skills/<name>`，只镜像其 skill 子目录；HEAD 和补丁都没变时秒级跳过。升级：在上游目录 `git pull` 后运行同步脚本。本地补丁写在 `overrides/<name>.md`，不要改上游仓库。
-- **安全**：脚本只管理自己登记过的目录（记录在各目标的 `.sync-state.json`）。副本被改过会报 `DRIFT` 并跳过，`-Force` 才覆盖；目标已有未登记的同名目录报 `CONFLICT`，`-Adopt` 才接管。删除一律移入回收站，Junction 和含 `.git` 的目录不碰。
+- **CC Switch 设置**：「存储与同步」里，主副本选「CC Switch 目录」，同步方式选「只用软链接」。不要用「只用复制」：副本里的修改不会回到仓库，关闭开关时副本会被直接删除（切换供应商也会触发同步）。
+- **日常**：改完技能照常 `git commit` / `git push`，CC Switch 不会代为提交。Antigravity 不支持链接，用的是副本，改完要在 CC Switch 点「立即重新同步」。
+- **慎用「更新」「卸载」**：更新会用上游版本覆盖 `deeppapernote`、`paper-reader`、`find-skills`、`mineru` 的本地修改；卸载会删除正本。操作前先提交，误操作用 `git restore` 找回。
+- **开关不入库**：启用状态保存在 CC Switch 的数据库里，新设备要重新导入和启用。
+- **外部大仓**（`sync.json` 的 `external`）：上游独立克隆在 `~/external-skills/<name>`，由 `tools/sync-skills.ps1` 镜像到本仓库目录（不入库），commit / pull 后自动运行。本地补丁写在 `overrides/<name>.md`，不要改上游仓库。脚本不再向 Codex / Antigravity 分发。
 
 ## Skills 列表
 
@@ -118,14 +117,13 @@ Codex 同时扫描后两个目录，所以同一技能只放其中一处，否�
 
 ## 安装
 
-在目标设备上克隆此仓库到 `~/.claude/skills/`（含 submodule），再运行一次同步：
+先退出 CC Switch；`~/.cc-switch/skills/` 若已存在，先移走备份。然后克隆并镜像外部大仓：
 
 ```powershell
-git clone --recurse-submodules git@github.com:shy-UCAS/claude-skills.git ~/.claude/skills
-~/.claude/skills/tools/sync-skills.ps1 -DryRun   # 先看会做什么
-~/.claude/skills/tools/sync-skills.ps1           # 分发到 Codex / Antigravity、克隆外部大仓、启用 git hooks
+git clone --recurse-submodules git@github.com:shy-UCAS/claude-skills.git ~/.cc-switch/skills
+~/.cc-switch/skills/tools/sync-skills.ps1        # 镜像外部大仓、启用 git hooks
 ```
 
-目标目录里若已有旧副本，脚本会报 `CONFLICT` / `STALE`，核对后加 `-Adopt` 接管或清理。
+再打开 CC Switch，按上文设置同步方式，用「导入本机已有」导入技能，并为各工具打开开关。
 
 首次在论文项目使用时检测并选择笔记目录，配置写入该项目的 `.paper-reader/user-config.json`；复制项目到新电脑时一并携带此文件。
